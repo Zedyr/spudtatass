@@ -213,8 +213,13 @@ $("#checkout").addEventListener("click",async()=>{
     note.textContent="Demo checkout: no ordering channel is connected yet, so nothing has been sent to the business and no payment was taken.";
     return;
   }
-  const email=$("#custPhone").value.trim(),phone=$("#custPhone").value.trim();
-  if (!name||!email) { note.textContent = "Please enter your name and active email address first."; return; }
+  const name = $("#custName").value.trim();
+const email = $("#custPhone").value.trim();
+
+if (!name || !email) {
+  note.textContent = "Please enter your name and active email address first.";
+  return;
+}
   button.disabled=true;
   note.textContent="Sending your order…";
   const items=cart.map(item=>{
