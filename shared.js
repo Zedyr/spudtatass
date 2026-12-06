@@ -18,6 +18,8 @@ sheetUrl: SCRIPT_URL,
 };
 
 /* Products. price is pesos; image can be a path/URL or empty for cartoon art. */
+const CHEESE_SAUCE_FEE = 5;
+
 const PRODUCTS = [
   { id:"cheese", name:"Chizmiz", category:"Cheesy Classic", price:50, image:"", color:"#FFD84D",
     desc:"A savory potato or kamote base topped generously with grated quick-melt cheese. Special cheese sauce may be requested.",
@@ -37,6 +39,10 @@ const PRODUCTS = [
 const $ = (selector, root=document) => root.querySelector(selector);
 const peso = amount => "₱" + amount.toFixed(2);
 const hasPrice = product => typeof product.price === "number" && product.price >= 0;
+function getUnitPrice(product, item) {
+  if (!hasPrice(product)) return null;
+  return product.price + (item.sauce && product.cheeseSauce ? CHEESE_SAUCE_FEE : 0);
+}
 function el(tag, props={}, kids=[]) {
   const node = document.createElement(tag);
   for (const key in props) {
@@ -69,7 +75,7 @@ function art(kind, kamote=false) {
     cheese: '<circle cx="80" cy="96" r="4" fill="#FFC83D" stroke="#4B2E1F" stroke-width="2"/><circle cx="124" cy="98" r="4" fill="#FFC83D" stroke="#4B2E1F" stroke-width="2"/>',
     hero: '<circle cx="86" cy="64" r="4" fill="#fff6d6"/><circle cx="118" cy="62" r="3" fill="#fff6d6"/>',
   }[kind] || "";
-  const eye = cx => `<g><circle class="eyew" cx="${cx}" cy="110" r="13" fill="#fff" ${stroke}/><g class="pupil"><circle cx="${cx}" cy="110" r="6.5" fill="#2a190f"/><circle cx="${cx+2.5}" cy="107.5" r="2" fill="#fff"/></g></g>`;
+  const eye = cx => `<g><circle class="eyew" cx="${cx}" cy="110" r="13" fill="#fff" ${stroke}/><g class="pupil"><circle cx="${cx}" cy="110" r="6.5" fill="#2a190f"/><circle cx="${cx+2.5}" cy="107.5" r="2.5" fill="#fff6d6"/></g></g>`;
   const wrapper = document.createElement("div");
   wrapper.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 165" aria-hidden="true">
     <ellipse cx="100" cy="153" rx="70" ry="8" fill="rgba(75,46,31,.18)"/>
@@ -177,9 +183,10 @@ function renderCart() {
   let total=0,incomplete=false;
   cart.forEach(item => {
     const product=PRODUCTS.find(p => p.id===item.pid);
-    const options=[item.base,item.sauce?"special cheese sauce":null,product.vinegar?(item.vinegar?"vinegar on the side: yes":"vinegar not requested"):null].filter(Boolean).join(" · ");
+    const unitPrice=getUnitPrice(product,item);
+    const options=[item.base,item.sauce?"special cheese sauce (+₱5.00)":null,product.vinegar?(item.vinegar?"vinegar on the side: yes":"vinegar not requested"):null].filter(Boolean).join(" · ");
     let subtotal="Price to be confirmed";
-    if (hasPrice(product)) { total+=product.price*item.qty; subtotal=peso(product.price*item.qty); }
+    if (unitPrice !== null) { const lineTotal=unitPrice*item.qty; total+=lineTotal; subtotal=peso(lineTotal); }
     else incomplete=true;
     const controls=el("div",{class:"qty"},[
       el("button",{type:"button","data-act":"dec","data-key":item.key,"aria-label":"Decrease quantity of "+product.name,text:"−"}),
@@ -214,18 +221,20 @@ $("#checkout").addEventListener("click",async()=>{
     return;
   }
   const name = $("#custName").value.trim();
-const email = $("#custPhone").value.trim();
+  const email = $("#custPhone").value.trim();
 
-if (!name || !email) {
-  note.textContent = "Please enter your name and active email address first.";
-  return;
-}
+  if (!name || !email) {
+    note.textContent = "Please enter your name and active email address first.";
+    return;
+  }
   button.disabled=true;
   note.textContent="Sending your order…";
   const items=cart.map(item=>{
     const product=PRODUCTS.find(p=>p.id===item.pid);
     return {name:product.name,base:item.base,qty:item.qty,cheeseSauce:item.sauce,note:item.note,
-      vinegar:product.vinegar?(item.vinegar?"Yes":"Not requested"):"",unitPrice:hasPrice(product)?product.price:null};
+      vinegar:product.vinegar?(item.vinegar?"Yes":"Not requested"):"",
+      unitPrice:getUnitPrice(product,item),
+      cheeseSauceFee:item.sauce && product.cheeseSauce ? CHEESE_SAUCE_FEE : 0};
   });
   try {
     const response=await fetch(CONFIG.sheetUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({name,email,items})});
@@ -254,7 +263,7 @@ function setNav(open) {
 }
 burger.addEventListener("click",()=>setNav(!nav.classList.contains("open")));
 nav.addEventListener("click",event=>{if(event.target.closest("a"))setNav(false);});
-document.addEventListener("keydown",event=>{if(event.key==="Escape")setNav(false);});
+document.addEventListener("keydown",event=>{if(event.key=== "Escape")setNav(false);});
 
 /* Responsive pager for pages that opt in. */
 function pager(box,perPage) {
