@@ -9,6 +9,10 @@
 #products>.card[hidden]{display:flex!important}
 #products+.pg-ctl{display:none!important}
 
+/* Temporarily disable the special cheese sauce option. Remove this block to restore it. */
+#extraOpts #sauceChk,
+#extraOpts label:has(#sauceChk){display:none!important}
+
 /* Cards */
 .card{background:var(--white);border:2px solid var(--brown);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;transition:transform .2s;min-width:0}
 .card:hover{transform:translateY(-4px) rotate(-.5deg)}
