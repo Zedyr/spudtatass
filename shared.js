@@ -10,29 +10,26 @@ const CONFIG = {
   email: null,
   facebook: null,
   hours: null,
-sheetUrl: SCRIPT_URL,
+  sheetUrl: SCRIPT_URL,
   mapUrl: "https://www.google.com/maps/search/?api=1&query=" +
     encodeURIComponent("The Outlets at LIMA Estate, J.P. Laurel Highway, Lipa City, Batangas"),
   orderLink: null,
-
 };
 
 /* Products. price is pesos; image can be a path/URL or empty for cartoon art. */
-const CHEESE_SAUCE_FEE = 5;
-
 const PRODUCTS = [
   { id:"cheese", name:"Chizmiz", category:"Cheesy Classic", price:50, image:"", color:"#FFD84D",
-    desc:"A savory potato or kamote base topped generously with grated quick-melt cheese. Special cheese sauce may be requested.",
-    bases:["Potato"], cheeseSauce:true, side:null },
+    desc:"A savory potato or kamote base topped generously with grated quick-melt cheese.",
+    bases:["Potato"], side:null },
   { id:"ham", name:"Haminchiz", category:"Savory Favorite", price:55, image:"", color:"#F7A8A0",
-    desc:"A savory potato or kamote base with cooked ham and melted quick-melt cheese. Special cheese sauce may be requested.",
-    bases:["Potato"], cheeseSauce:true, side:null },
+    desc:"A savory potato or kamote base with cooked ham and melted quick-melt cheese.",
+    bases:["Potato"], side:null },
   { id:"beans", name:"Porque Beans", category:"Hearty Pick", price:55, image:"", color:"#C0562B",
-    desc:"A potato or kamote base topped with canned beans. Special cheese sauce may be requested.",
-    bases:["Potato"], cheeseSauce:true, side:null },
+    desc:"A potato or kamote base topped with canned beans.",
+    bases:["Potato"], side:null },
   { id:"dilis", name:"Dilisious", category:"Filipino-Inspired", price:65, image:"", color:"#9FB8C8",
-    desc:"A savory kamote topped with fried dilis. Vinegar on the side is optional. The special cheese sauce is not offered with this flavor.",
-    bases:["Kamote"], cheeseSauce:false, vinegar:true },
+    desc:"A savory kamote topped with fried dilis. Vinegar on the side is optional.",
+    bases:["Kamote"], vinegar:true },
 ];
 
 /* ---------- helpers ---------- */
@@ -41,7 +38,7 @@ const peso = amount => "₱" + amount.toFixed(2);
 const hasPrice = product => typeof product.price === "number" && product.price >= 0;
 function getUnitPrice(product, item) {
   if (!hasPrice(product)) return null;
-  return product.price + (item.sauce && product.cheeseSauce ? CHEESE_SAUCE_FEE : 0);
+  return product.price;
 }
 function el(tag, props={}, kids=[]) {
   const node = document.createElement(tag);
@@ -92,9 +89,7 @@ function art(kind, kamote=false) {
 /* Eyes follow cursor/touch and gently wander when idle. */
 function initEyes() {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const eyes = [...document.querySelectorAll(".pupil")].map(pupil => ({
-    pupil, eye:pupil.previousElementSibling, x:0, y:0, tx:0, ty:0,
-  }));
+  const eyes = [...document.querySelectorAll(".pupil")].map(pupil => ({ pupil, eye:pupil.previousElementSibling, x:0, y:0, tx:0, ty:0 }));
   if (!eyes.length) return;
   let point = null, lastInput = Date.now(), running = false;
   function tick() {
@@ -122,15 +117,11 @@ function initEyes() {
   }
   const look = (x,y) => { point={x,y}; lastInput=Date.now(); aim(); };
   window.addEventListener("pointermove", event => look(event.clientX,event.clientY), {passive:true});
-  ["touchstart","touchmove"].forEach(type => window.addEventListener(type, event => {
-    const touch=event.touches[0];
-    if (touch) look(touch.clientX,touch.clientY);
-  }, {passive:true}));
+  ["touchstart","touchmove"].forEach(type => window.addEventListener(type, event => { const touch=event.touches[0]; if (touch) look(touch.clientX,touch.clientY); }, {passive:true}));
   window.addEventListener("scroll", () => { if (point) aim(); }, {passive:true});
   window.setInterval(() => {
     if (reduce.matches || document.hidden || Date.now()-lastInput < 3500) return;
-    point={x:Math.random()*innerWidth,y:Math.random()*innerHeight};
-    aim();
+    point={x:Math.random()*innerWidth,y:Math.random()*innerHeight}; aim();
   },2600);
   if (reduce.addEventListener) reduce.addEventListener("change", aim);
 }
@@ -153,8 +144,7 @@ document.body.insertAdjacentHTML("beforeend", `<footer class="minifoot">© <span
   <div class="row" style="justify-content:space-between;align-items:center"><h2 id="cartTitle" style="font-size:1.6rem">Your Cart</h2><button class="btn alt sm" type="button" id="cartClose">Close</button></div>
   <div id="cartBody"></div><div id="cartSum"></div>
   <div><label for="custName"><strong>Your name</strong></label><input type="text" id="custName" maxlength="60" autocomplete="name"></div>
-  <div><label for="custPhone"><strong>Email Address (Active)</strong></label>
-<input type="email" id="custPhone" maxlength="100" autocomplete="email"></div>
+  <div><label for="custPhone"><strong>Email Address (Active)</strong></label><input type="email" id="custPhone" maxlength="100" autocomplete="email"></div>
   <button class="btn dark" type="button" id="checkout">Review Order Summary</button>
   <p class="note" id="ckNote" hidden></p>
 </div></dialog><div class="toast" id="toast" role="status" aria-live="polite"></div>`);
@@ -171,20 +161,17 @@ function renderCart() {
   saveCart();
   const count=cart.reduce((sum,item)=>sum+item.qty,0);
   document.querySelectorAll("[data-count]").forEach(node => node.textContent=count);
-  const body=$("#cartBody");
-  body.replaceChildren();
+  const body=$("#cartBody"); body.replaceChildren();
   if (!cart.length) {
     body.append(el("p",{text:"Your cart is empty. Pick a flavor from the menu!"}));
-    $("#cartSum").replaceChildren();
-    $("#checkout").disabled=true;
-    return;
+    $("#cartSum").replaceChildren(); $("#checkout").disabled=true; return;
   }
   $("#checkout").disabled=false;
   let total=0,incomplete=false;
   cart.forEach(item => {
     const product=PRODUCTS.find(p => p.id===item.pid);
     const unitPrice=getUnitPrice(product,item);
-    const options=[item.base,item.sauce?"special cheese sauce (+₱5.00)":null,product.vinegar?(item.vinegar?"vinegar on the side: yes":"vinegar not requested"):null].filter(Boolean).join(" · ");
+    const options=[item.base,product.vinegar?(item.vinegar?"vinegar on the side: yes":"vinegar not requested"):null].filter(Boolean).join(" · ");
     let subtotal="Price to be confirmed";
     if (unitPrice !== null) { const lineTotal=unitPrice*item.qty; total+=lineTotal; subtotal=peso(lineTotal); }
     else incomplete=true;
@@ -196,8 +183,7 @@ function renderCart() {
     ]);
     const line=el("div",{class:"line"},[el("strong",{text:product.name+" × "+item.qty}),el("small",{text:options})]);
     if (item.note) line.append(el("small",{text:"Note: "+item.note}));
-    line.append(el("span",{text:subtotal}),controls);
-    body.append(line);
+    line.append(el("span",{text:subtotal}),controls); body.append(line);
   });
   const sum=$("#cartSum");
   sum.replaceChildren(el("p",{class:"price",text:incomplete?"Total: incomplete (some prices are to be confirmed)":"Total: "+peso(total)}));
@@ -214,39 +200,25 @@ $("#cartBody").addEventListener("click",event=>{
   renderCart();
 });
 $("#checkout").addEventListener("click",async()=>{
-  const note=$("#ckNote"),button=$("#checkout");
-  note.hidden=false;
-  if (!CONFIG.sheetUrl) {
-    note.textContent="Demo checkout: no ordering channel is connected yet, so nothing has been sent to the business and no payment was taken.";
-    return;
-  }
+  const note=$("#ckNote"),button=$("#checkout"); note.hidden=false;
+  if (!CONFIG.sheetUrl) { note.textContent="Demo checkout: no ordering channel is connected yet, so nothing has been sent to the business and no payment was taken."; return; }
   const name = $("#custName").value.trim();
   const email = $("#custPhone").value.trim();
-
-  if (!name || !email) {
-    note.textContent = "Please enter your name and active email address first.";
-    return;
-  }
-  button.disabled=true;
-  note.textContent="Sending your order…";
+  if (!name || !email) { note.textContent = "Please enter your name and active email address first."; return; }
+  button.disabled=true; note.textContent="Sending your order…";
   const items=cart.map(item=>{
     const product=PRODUCTS.find(p=>p.id===item.pid);
-    return {name:product.name,base:item.base,qty:item.qty,cheeseSauce:item.sauce,note:item.note,
+    return {name:product.name,base:item.base,qty:item.qty,note:item.note,
       vinegar:product.vinegar?(item.vinegar?"Yes":"Not requested"):"",
-      unitPrice:getUnitPrice(product,item),
-      cheeseSauceFee:item.sauce && product.cheeseSauce ? CHEESE_SAUCE_FEE : 0};
+      unitPrice:getUnitPrice(product,item)};
   });
   try {
     const response=await fetch(CONFIG.sheetUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({name,email,items})});
     const data=await response.json();
     if (!response.ok||!data.ok) throw new Error(data.error||"Order request failed");
-    cart=[];
-    renderCart();
-    note.hidden=false;
+    cart=[]; renderCart(); note.hidden=false;
     note.textContent="Order received! Your reference is "+data.ref+". The shop will confirm your order and total. No payment has been taken online.";
-  } catch {
-    note.textContent="We couldn’t send your order. Please try again or contact the shop directly.";
-  }
+  } catch { note.textContent="We couldn’t send your order. Please try again or contact the shop directly."; }
   button.disabled=!cart.length;
 });
 document.querySelectorAll("[data-opencart]").forEach(button=>button.addEventListener("click",()=>{renderCart();$("#cartDlg").showModal();}));
@@ -255,12 +227,7 @@ document.querySelectorAll("dialog").forEach(dialog=>dialog.addEventListener("cli
 
 /* Mobile navigation */
 const nav=$("#nav"),burger=$("#burger");
-function setNav(open) {
-  nav.classList.toggle("open",open);
-  burger.setAttribute("aria-expanded",String(open));
-  burger.setAttribute("aria-label",open?"Close menu":"Open menu");
-  burger.textContent=open?"×":"☰";
-}
+function setNav(open) { nav.classList.toggle("open",open); burger.setAttribute("aria-expanded",String(open)); burger.setAttribute("aria-label",open?"Close menu":"Open menu"); burger.textContent=open?"×":"☰"; }
 burger.addEventListener("click",()=>setNav(!nav.classList.contains("open")));
 nav.addEventListener("click",event=>{if(event.target.closest("a"))setNav(false);});
 document.addEventListener("keydown",event=>{if(event.key=== "Escape")setNav(false);});
@@ -268,37 +235,16 @@ document.addEventListener("keydown",event=>{if(event.key=== "Escape")setNav(fals
 /* Responsive pager for pages that opt in. */
 function pager(box,perPage) {
   if (!box) return;
-  const items=[...box.children];
-  if (!items.length) return;
+  const items=[...box.children]; if (!items.length) return;
   let page=0,startX=null;
   const previous=el("button",{type:"button","aria-label":"Previous",text:"‹"});
   const next=el("button",{type:"button","aria-label":"Next",text:"›"});
   const status=el("span",{"aria-live":"polite"});
-  const controls=el("div",{class:"pg-ctl"},[previous,status,next]);
-  box.after(controls);
-  function show() {
-    const config=perPage(),size=config.n||config,pages=Math.ceil(items.length/size);
-    box.style.setProperty("--n",config.cols||size);
-    page=Math.max(0,Math.min(page,pages-1));
-    items.forEach((item,index)=>item.hidden=!(index>=page*size&&index<(page+1)*size));
-    status.textContent=(page+1)+" / "+pages;
-    previous.disabled=page===0;
-    next.disabled=page>=pages-1;
-    controls.hidden=pages<=1;
-  }
-  const go=direction=>{page+=direction;show();};
-  previous.addEventListener("click",()=>go(-1));
-  next.addEventListener("click",()=>go(1));
+  const controls=el("div",{class:"pg-ctl"},[previous,status,next]); box.after(controls);
+  function show() { const config=perPage(),size=config.n||config,pages=Math.ceil(items.length/size); box.style.setProperty("--n",config.cols||size); page=Math.max(0,Math.min(page,pages-1)); items.forEach((item,index)=>item.hidden=!(index>=page*size&&index<(page+1)*size)); status.textContent=(page+1)+" / "+pages; previous.disabled=page===0; next.disabled=page>=pages-1; controls.hidden=pages<=1; }
+  const go=direction=>{page+=direction;show();}; previous.addEventListener("click",()=>go(-1)); next.addEventListener("click",()=>go(1));
   box.addEventListener("touchstart",event=>{startX=event.touches[0].clientX;},{passive:true});
-  box.addEventListener("touchend",event=>{
-    if(startX===null)return;
-    const dx=event.changedTouches[0].clientX-startX;
-    startX=null;
-    if(Math.abs(dx)>50)go(dx<0?1:-1);
-  },{passive:true});
-  window.addEventListener("resize",show);
-  show();
-  return {show};
+  box.addEventListener("touchend",event=>{if(startX===null)return; const dx=event.changedTouches[0].clientX-startX; startX=null; if(Math.abs(dx)>50)go(dx<0?1:-1);},{passive:true});
+  window.addEventListener("resize",show); show(); return {show};
 }
-renderCart();
-initEyes();
+renderCart(); initEyes();
