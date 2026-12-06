@@ -16,7 +16,6 @@ document.body.insertAdjacentHTML("beforeend", `<!-- Customize dialog -->
 
 `);
 let draft = null;
-const CHEESE_SAUCE_FEE = 5;
 /* ---------- render menu ---------- */
 function renderProducts(){
   const g = $("#products"); g.replaceChildren();
