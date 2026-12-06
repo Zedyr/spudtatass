@@ -16,6 +16,7 @@ document.body.insertAdjacentHTML("beforeend", `<!-- Customize dialog -->
 
 `);
 let draft = null;
+const CHEESE_SAUCE_FEE = 5;
 /* ---------- render menu ---------- */
 function renderProducts(){
   const g = $("#products"); g.replaceChildren();
@@ -53,7 +54,7 @@ function buildOptions(){
   const b = $("#baseOpts"); b.replaceChildren();
   p.bases.forEach(name => b.append(el("label",{class:"opt"},[el("input",{type:"radio",name:"base",value:name,...(p.bases.length===1?{checked:""}:{})}), name])));
   const x = $("#extraOpts"); x.replaceChildren();
-  if (p.cheeseSauce) x.append(el("label",{class:"opt"},[el("input",{type:"checkbox",id:"sauceChk"}), "Special cheese sauce (on request)"]));
+  if (p.cheeseSauce) x.append(el("label",{class:"opt"},[el("input",{type:"checkbox",id:"sauceChk"}), "Special cheese sauce (+" + peso(CHEESE_SAUCE_FEE) + ")"]));
   else x.append(el("p",{text:"Special cheese sauce is not offered with this flavor."}));
   if (p.vinegar) x.append(el("label",{class:"opt"},[el("input",{type:"checkbox",id:"vinChk"}), "Add vinegar on the side"]));
   updateSub();
@@ -61,7 +62,10 @@ function buildOptions(){
 function updateSub(){
   const p = PRODUCTS.find(x => x.id === draft.pid);
   $("#qVal").textContent = draft.qty;
-  $("#subtotal").textContent = hasPrice(p) ? "Subtotal: " + peso(p.price*draft.qty) : "Subtotal: price to be confirmed";
+  if (!hasPrice(p)) { $("#subtotal").textContent = "Subtotal: price to be confirmed"; return; }
+  const sauce = !!($("#sauceChk") && $("#sauceChk").checked);
+  const extra = sauce ? CHEESE_SAUCE_FEE : 0;
+  $("#subtotal").textContent = "Subtotal: " + peso((p.price + extra) * draft.qty);
 }
 function addToCart(){
   const p = PRODUCTS.find(x => x.id === draft.pid);
@@ -79,8 +83,9 @@ function addToCart(){
 /* ---------- wiring ---------- */
 $("#products").addEventListener("click", e => { const b=e.target.closest("[data-pid]"); if(b) openCustomize(b.dataset.pid); });
 $("#flavorSel").addEventListener("change", buildOptions);
-$("#qMinus").onclick = () => { draft.qty = Math.max(1, draft.qty-1); updateSub(); };
-$("#qPlus").onclick = () => { draft.qty = Math.min(20, draft.qty+1); updateSub(); };
+$("#extraOpts").addEventListener("change", updateSub);
+$("#qMinus").onclick = () => { draft.qty = Math.max(1,draft.qty-1); updateSub(); };
+$("#qPlus").onclick = () => { draft.qty = Math.min(20,draft.qty+1); updateSub(); };
 $("#custAdd").onclick = addToCart;
 $("#custCancel").onclick = () => dlg.close();
 $("#custDlg").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
